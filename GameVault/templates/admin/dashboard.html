@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - GameVault{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+<div class="gv-admin-layout">
+
+<!-- Admin Sidebar -->
+<aside class="gv-admin-sidebar">
+    <div class="gv-admin-brand">
+        <i class="fas fa-shield-halved"></i>
+        <span>Admin Panel</span>
+    </div>
+    <nav class="gv-admin-nav">
+        <a href="{{ url_for('admin.dashboard') }}" class="gv-admin-nav-item active">
+            <i class="fas fa-chart-bar"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('admin.games') }}" class="gv-admin-nav-item">
+            <i class="fas fa-gamepad"></i><span>Games</span>
+        </a>
+        <a href="{{ url_for('admin.users') }}" class="gv-admin-nav-item">
+            <i class="fas fa-users"></i><span>Users</span>
+        </a>
+        <a href="{{ url_for('admin.orders') }}" class="gv-admin-nav-item">
+            <i class="fas fa-receipt"></i><span>Orders</span>
+        </a>
+        <a href="{{ url_for('main.index') }}" class="gv-admin-nav-item" style="margin-top:auto">
+            <i class="fas fa-external-link-alt"></i><span>View Store</span>
+        </a>
+    </nav>
+</aside>
+
+<!-- Main Content -->
+<main class="gv-admin-main">
+    <div class="gv-admin-header">
+        <div>
+            <h1 class="gv-admin-title">Dashboard</h1>
+            <p class="text-muted small mb-0">Welcome back, {{ current_user.username }}! Here's what's happening.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.add_game') }}" class="gv-btn-primary"><i class="fas fa-plus me-2"></i>Add Game</a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="gv-admin-stats">
+        <div class="gv-stat-card gv-stat-blue">
+            <div class="gv-stat-card-icon"><i class="fas fa-users"></i></div>
+            <div class="gv-stat-card-body">
+                <div class="gv-stat-card-num">{{ "{:,}".format(total_users) }}</div>
+                <div class="gv-stat-card-label">Total Users</div>
+                <div class="gv-stat-card-change"><i class="fas fa-arrow-up me-1"></i>{{ new_users }} this week</div>
+            </div>
+        </div>
+        <div class="gv-stat-card gv-stat-purple">
+            <div class="gv-stat-card-icon"><i class="fas fa-gamepad"></i></div>
+            <div class="gv-stat-card-body">
+                <div class="gv-stat-card-num">{{ total_games }}</div>
+                <div class="gv-stat-card-label">Total Games</div>
+            </div>
+        </div>
+        <div class="gv-stat-card gv-stat-green">
+            <div class="gv-stat-card-icon"><i class="fas fa-receipt"></i></div>
+            <div class="gv-stat-card-body">
+                <div class="gv-stat-card-num">{{ "{:,}".format(total_orders) }}</div>
+                <div class="gv-stat-card-label">Total Orders</div>
+            </div>
+        </div>
+        <div class="gv-stat-card gv-stat-orange">
+            <div class="gv-stat-card-icon"><i class="fas fa-dollar-sign"></i></div>
+            <div class="gv-stat-card-body">
+                <div class="gv-stat-card-num">${{ "{:,.2f}".format(total_revenue) }}</div>
+                <div class="gv-stat-card-label">Total Revenue</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mt-2">
+        <!-- Revenue Chart -->
+        <div class="col-lg-8">
+            <div class="gv-admin-card">
+                <div class="gv-admin-card-header">
+                    <span><i class="fas fa-chart-line me-2 text-accent"></i>Revenue (Last 7 Days)</span>
+                </div>
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Sellers -->
+        <div class="col-lg-4">
+            <div class="gv-admin-card">
+                <div class="gv-admin-card-header">
+                    <span><i class="fas fa-trophy me-2 text-warning"></i>Top Selling Games</span>
+                </div>
+                {% for game in top_games %}
+                <div class="gv-admin-top-item">
+                    <div class="gv-admin-top-rank">{{ loop.index }}</div>
+                    <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" class="gv-admin-top-img">
+                    <div class="flex-fill min-w-0">
+                        <div class="fw-600" style="font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ game.title }}</div>
+                        <div style="font-size:0.7rem;color:var(--text-muted)">{{ "{:,}".format(game.total_sales) }} sold</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="gv-admin-card mt-4">
+        <div class="gv-admin-card-header">
+            <span><i class="fas fa-receipt me-2 text-accent"></i>Recent Orders</span>
+            <a href="{{ url_for('admin.orders') }}" class="gv-section-link">View All <i class="fas fa-arrow-right"></i></a>
+        </div>
+        <div class="overflow-x-auto">
+        <table class="gv-table">
+            <thead>
+                <tr><th>Order ID</th><th>Customer</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for order in recent_orders %}
+            <tr>
+                <td><span class="text-accent fw-700">#{{ order.id }}</span></td>
+                <td>{{ order.user.username if order.user else 'N/A' }}</td>
+                <td class="fw-700">${{ "%.2f"|format(order.final_amount) }}</td>
+                <td><span class="text-muted" style="font-size:0.8rem;text-transform:uppercase">{{ order.payment_method }}</span></td>
+                <td>
+                    <select class="gv-status-select gv-status-{{ order.status }}"
+                            onchange="updateOrderStatus({{ order.id }}, this.value)">
+                        <option value="pending" {% if order.status=='pending' %}selected{% endif %}>Pending</option>
+                        <option value="processing" {% if order.status=='processing' %}selected{% endif %}>Processing</option>
+                        <option value="completed" {% if order.status=='completed' %}selected{% endif %}>Completed</option>
+                        <option value="cancelled" {% if order.status=='cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </td>
+                <td style="font-size:0.8rem;color:var(--text-muted)">{{ order.created_at.strftime('%b %d, %Y') }}</td>
+                <td><a href="#" class="text-accent" style="font-size:0.8rem"><i class="fas fa-eye"></i></a></td>
+            </tr>
+            {% endfor %}
+            {% if not recent_orders %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No orders yet.</td></tr>
+            {% endif %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</main>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Revenue Chart
+const revData = {{ revenue_data | tojson }};
+new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: {
+        labels: revData.map(d => d.date),
+        datasets: [{
+            label: 'Revenue ($)',
+            data: revData.map(d => d.revenue),
+            borderColor: '#0078f0',
+            backgroundColor: 'rgba(0, 120, 240, 0.1)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.4,
+            pointBackgroundColor: '#0078f0',
+            pointRadius: 4,
+            pointHoverRadius: 6
+        }]
+    },
+    options: {
+        responsive: true, maintainAspectRatio: true,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `$${ctx.raw.toFixed(2)}` } } },
+        scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#a0a0b8' } },
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#a0a0b8', callback: v => `$${v}` } }
+        }
+    }
+});
+
+async function updateOrderStatus(orderId, status) {
+    const res = await fetch('/admin/orders/update-status', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({order_id: orderId, status})
+    });
+    const data = await res.json();
+    showToast(data.message, data.success ? 'success' : 'error');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+{% block title %}{{ game.title }} - GameVault{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/game_detail.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+
+<!-- Hero Banner -->
+<div class="gv-detail-hero" style="background-image: url('{{ url_for('static', filename='images/games/' + game.image) }}')">
+    <div class="gv-detail-hero-overlay"></div>
+    <div class="container position-relative">
+        <nav aria-label="breadcrumb" class="pt-4">
+            <ol class="breadcrumb gv-breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('games.store') }}">Store</a></li>
+                <li class="breadcrumb-item active">{{ game.title }}</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="container mt-0">
+<div class="row g-4">
+
+<!-- LEFT: Details -->
+<div class="col-lg-8">
+
+    <!-- Game Title Bar -->
+    <div class="gv-detail-title-bar">
+        <div>
+            <div class="gv-detail-genre">{{ game.genre }}</div>
+            <h1 class="gv-detail-title">{{ game.title }}</h1>
+            <div class="gv-detail-meta">
+                <div class="gv-detail-stars">
+                    {% for i in range(5) %}
+                    <i class="{% if i < game.rating_avg|int %}fas{% else %}far{% endif %} fa-star"></i>
+                    {% endfor %}
+                    <span class="ms-2">{{ game.rating_avg }}/5</span>
+                    <span class="text-muted ms-1">({{ "{:,}".format(game.rating_count) }} reviews)</span>
+                </div>
+                <span class="gv-detail-meta-sep">·</span>
+                <span><i class="fas fa-building me-1"></i>{{ game.developer }}</span>
+                <span class="gv-detail-meta-sep">·</span>
+                <span><i class="fas fa-calendar me-1"></i>{{ game.release_date.strftime('%b %d, %Y') }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Screenshots Gallery -->
+    {% if screenshots %}
+    <div class="gv-screenshots mt-4">
+        <div class="gv-screenshots-main" id="mainScreenshot">
+            <img src="{{ url_for('static', filename='images/screenshots/' + screenshots[0].image_url) if screenshots else url_for('static', filename='images/games/' + game.image) }}"
+                 alt="Screenshot" id="mainScreenshotImg">
+            <button class="gv-ss-nav gv-ss-prev" onclick="prevScreenshot()"><i class="fas fa-chevron-left"></i></button>
+            <button class="gv-ss-nav gv-ss-next" onclick="nextScreenshot()"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        {% if screenshots|length > 1 %}
+        <div class="gv-screenshots-thumbs">
+            {% for ss in screenshots %}
+            <img src="{{ url_for('static', filename='images/screenshots/' + ss.image_url) }}"
+                 class="gv-ss-thumb {% if loop.first %}active{% endif %}"
+                 onclick="setScreenshot(this, '{{ url_for('static', filename='images/screenshots/' + ss.image_url) }}')"
+                 alt="Screenshot {{ loop.index }}">
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <!-- Fallback: show game image as main visual -->
+    <div class="gv-screenshots mt-4">
+        <div class="gv-screenshots-main">
+            <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" style="width:100%;border-radius:12px;">
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Trailer -->
+    {% if game.trailer_url %}
+    <div class="mt-4">
+        <h3 class="gv-section-heading"><i class="fas fa-play-circle me-2"></i>Trailer</h3>
+        <div class="gv-trailer-wrap">
+            <iframe src="{{ game.trailer_url }}" frameborder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen class="gv-trailer-frame"></iframe>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Description -->
+    <div class="mt-4">
+        <h3 class="gv-section-heading"><i class="fas fa-info-circle me-2"></i>About This Game</h3>
+        <div class="gv-description">{{ game.description }}</div>
+    </div>
+
+    <!-- Features -->
+    {% if features %}
+    <div class="mt-4">
+        <h3 class="gv-section-heading"><i class="fas fa-star me-2"></i>Features</h3>
+        <div class="gv-features-grid">
+            {% for f in features %}
+            <div class="gv-feature-item">
+                <i class="fas fa-check-circle gv-feature-icon"></i>
+                <span>{{ f.feature }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- System Requirements -->
+    <div class="mt-4">
+        <h3 class="gv-section-heading"><i class="fas fa-desktop me-2"></i>System Requirements</h3>
+        <div class="gv-sysreq">
+            <div class="gv-sysreq-tabs">
+                <button class="gv-tab active" onclick="switchReq('min', this)">Minimum</button>
+                <button class="gv-tab" onclick="switchReq('rec', this)">Recommended</button>
+            </div>
+            <div id="reqMin" class="gv-sysreq-content">
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">OS:</span><span>{{ game.req_os }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">CPU:</span><span>{{ game.req_processor }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">RAM:</span><span>{{ game.req_memory }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">GPU:</span><span>{{ game.req_graphics }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">Storage:</span><span>{{ game.req_storage }}</span></div>
+            </div>
+            <div id="reqRec" class="gv-sysreq-content" style="display:none">
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">OS:</span><span>{{ game.req_os_rec }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">CPU:</span><span>{{ game.req_processor_rec }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">RAM:</span><span>{{ game.req_memory_rec }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">GPU:</span><span>{{ game.req_graphics_rec }}</span></div>
+                <div class="gv-sysreq-row"><span class="gv-sysreq-label">Storage:</span><span>{{ game.req_storage_rec }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div class="mt-5" id="reviewsSection">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h3 class="gv-section-heading mb-0"><i class="fas fa-comments me-2"></i>Player Reviews</h3>
+            <div class="gv-review-summary">
+                <div class="gv-review-avg">{{ game.rating_avg }}</div>
+                <div>
+                    <div class="gv-stars" style="color:#ffa726;font-size:1rem;">
+                        {% for i in range(5) %}<i class="{% if i < game.rating_avg|int %}fas{% else %}far{% endif %} fa-star"></i>{% endfor %}
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);">{{ "{:,}".format(game.rating_count) }} reviews</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Write Review (logged in users) -->
+        {% if current_user.is_authenticated %}
+        <div class="gv-review-form-card mb-4">
+            <h5 class="mb-3">{{ 'Update Your Review' if user_review else 'Write a Review' }}</h5>
+            <div class="gv-star-rating mb-3" id="ratingStars">
+                {% for i in range(1, 6) %}
+                <i class="{% if user_review and i <= user_review.rating %}fas{% else %}far{% endif %} fa-star" data-value="{{ i }}" onclick="setRating({{ i }})"></i>
+                {% endfor %}
+            </div>
+            <input class="gv-form-control mb-2" id="reviewTitle" type="text" placeholder="Review title (optional)" value="{{ user_review.title if user_review else '' }}">
+            <textarea class="gv-form-control mb-3" id="reviewComment" rows="4" placeholder="Share your experience...">{{ user_review.comment if user_review else '' }}</textarea>
+            <div class="d-flex gap-2">
+                <button class="gv-btn-primary" onclick="submitReview({{ game.id }})">
+                    <i class="fas fa-paper-plane me-2"></i>{{ 'Update Review' if user_review else 'Post Review' }}
+                </button>
+                {% if user_review %}
+                <button class="gv-btn-danger" onclick="deleteReview({{ user_review.id }})">
+                    <i class="fas fa-trash me-1"></i>Delete
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reviews List -->
+        <div class="gv-reviews-list" id="reviewsList">
+            {% if reviews %}
+            {% for review in reviews %}
+            <div class="gv-review-card" id="review-{{ review.id }}">
+                <div class="gv-review-header">
+                    <div class="gv-review-avatar">{{ review.user.username[0].upper() }}</div>
+                    <div class="gv-review-user-info">
+                        <div class="gv-review-username">{{ review.user.username }}</div>
+                        <div class="gv-review-date">{{ review.created_at.strftime('%b %d, %Y') }}</div>
+                    </div>
+                    <div class="gv-review-stars">
+                        {% for i in range(5) %}
+                        <i class="{% if i < review.rating %}fas{% else %}far{% endif %} fa-star"></i>
+                        {% endfor %}
+                    </div>
+                    {% if current_user.is_authenticated and (current_user.id == review.user_id or current_user.is_admin()) %}
+                    <button class="gv-btn-danger ms-auto" style="padding:4px 10px;font-size:0.75rem" onclick="deleteReview({{ review.id }})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                {% if review.title %}<div class="gv-review-title">{{ review.title }}</div>{% endif %}
+                <div class="gv-review-comment">{{ review.comment }}</div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-comment-slash fa-2x mb-3"></i>
+                <p>No reviews yet. Be the first to review!</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- RIGHT: Purchase Card + Related -->
+<div class="col-lg-4">
+    <!-- Purchase Card -->
+    <div class="gv-purchase-card sticky-top" style="top: 80px;">
+        <div class="gv-purchase-img-wrap">
+            <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}">
+        </div>
+        <div class="gv-purchase-body">
+            <div class="gv-purchase-price-block">
+                {% if game.is_free %}
+                <span class="gv-price-free" style="font-size:1.75rem">FREE</span>
+                {% elif game.discount > 0 %}
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="gv-price-discount-pill">-{{ game.discount }}%</span>
+                    <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                </div>
+                <span class="gv-price-final" style="font-size:2rem">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                {% else %}
+                <span class="gv-price-final" style="font-size:2rem">${{ "%.2f"|format(game.price) }}</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-column gap-2 mt-3">
+                <button class="gv-btn-success w-100" style="justify-content:center;font-size:1rem;padding:0.75rem"
+                        onclick="buyNow({{ game.id }})">
+                    <i class="fas fa-bolt me-2"></i>Buy Now
+                </button>
+                <button class="gv-btn-primary w-100" style="justify-content:center;font-size:0.95rem;padding:0.65rem"
+                        id="addCartBtn" onclick="addToCart({{ game.id }}, '{{ game.title }}')">
+                    <i class="fas fa-cart-plus me-2"></i>Add to Cart
+                </button>
+                <button class="gv-btn-outline w-100" style="justify-content:center;font-size:0.875rem"
+                        id="wishlistBtn"
+                        onclick="toggleWishlist({{ game.id }}, '{{ game.title }}', this)">
+                    <i class="{% if in_wishlist %}fas{% else %}far{% endif %} fa-heart me-2" style="color:{% if in_wishlist %}#f44336{% endif %}"></i>
+                    {% if in_wishlist %}In Wishlist{% else %}Add to Wishlist{% endif %}
+                </button>
+            </div>
+
+            <div class="gv-purchase-info mt-4">
+                <div class="gv-purchase-info-row"><i class="fas fa-building"></i><span>Developer: <strong>{{ game.developer }}</strong></span></div>
+                <div class="gv-purchase-info-row"><i class="fas fa-user-tie"></i><span>Publisher: <strong>{{ game.publisher }}</strong></span></div>
+                <div class="gv-purchase-info-row"><i class="fas fa-calendar"></i><span>Released: <strong>{{ game.release_date.strftime('%b %d, %Y') }}</strong></span></div>
+                <div class="gv-purchase-info-row"><i class="fas fa-tag"></i><span>Genre: <strong>{{ game.genre }}</strong></span></div>
+                {% if game.genre_tags %}
+                <div class="gv-purchase-tags mt-2">
+                    {% for tag in game.get_genre_list() %}
+                    <a href="{{ url_for('games.store') }}?genre={{ tag }}" class="gv-tag-pill">{{ tag }}</a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Games -->
+    {% if related_games %}
+    <div class="mt-4">
+        <h4 class="mb-3" style="font-weight:700"><i class="fas fa-gamepad me-2"></i>More Like This</h4>
+        <div class="d-flex flex-column gap-2">
+            {% for rg in related_games %}
+            <a href="{{ url_for('games.detail', slug=rg.slug) }}" class="gv-related-card">
+                <img src="{{ url_for('static', filename='images/games/' + rg.image) }}" alt="{{ rg.title }}">
+                <div class="gv-related-info">
+                    <div class="gv-related-title">{{ rg.title }}</div>
+                    <div class="gv-related-price">
+                        {% if rg.discount > 0 %}
+                        <span class="gv-price-discount-pill" style="font-size:0.6rem">-{{ rg.discount }}%</span>
+                        <span style="font-weight:700">${{ "%.2f"|format(rg.get_discounted_price()) }}</span>
+                        {% else %}
+                        <span style="font-weight:700">${{ "%.2f"|format(rg.price) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedRating = {{ user_review.rating if user_review else 0 }};
+
+function setRating(val) {
+    selectedRating = val;
+    document.querySelectorAll('#ratingStars i').forEach((star, i) => {
+        star.className = i < val ? 'fas fa-star' : 'far fa-star';
+    });
+}
+
+async function submitReview(gameId) {
+    const comment = document.getElementById('reviewComment').value.trim();
+    const title = document.getElementById('reviewTitle').value.trim();
+    if (!selectedRating) { showToast('Please select a rating!', 'warning'); return; }
+    if (comment.length < 10) { showToast('Review must be at least 10 characters.', 'warning'); return; }
+
+    const btn = event.target;
+    btn.disabled = true;
+    try {
+        const res = await fetch('/reviews/add', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ game_id: gameId, rating: selectedRating, comment, title })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Review submitted! ⭐', 'success');
+            setTimeout(() => location.reload(), 1200);
+        } else {
+            showToast(data.message, 'error');
+        }
+    } catch(e) { showToast('Please sign in to review.', 'warning'); }
+    btn.disabled = false;
+}
+
+async function deleteReview(reviewId) {
+    if (!confirm('Delete your review?')) return;
+    const res = await fetch('/reviews/delete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ review_id: reviewId })
+    });
+    const data = await res.json();
+    if (data.success) { showToast('Review deleted.', 'info'); setTimeout(() => location.reload(), 1000); }
+}
+
+function buyNow(gameId) {
+    // Add to cart then redirect to checkout
+    fetch('/cart/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({game_id: gameId}) })
+        .then(() => window.location.href = '/orders/checkout');
+}
+
+// Screenshot Gallery
+const ssImages = [{{ screenshots|map(attribute='image_url')|list|tojson }}] ;
+const mainGameImg = "{{ url_for('static', filename='images/games/' + game.image) }}";
+let ssIndex = 0;
+
+function setScreenshot(el, src) {
+    document.getElementById('mainScreenshotImg').src = src;
+    document.querySelectorAll('.gv-ss-thumb').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+}
+function prevScreenshot() {
+    const thumbs = document.querySelectorAll('.gv-ss-thumb');
+    if (!thumbs.length) return;
+    ssIndex = (ssIndex - 1 + thumbs.length) % thumbs.length;
+    thumbs[ssIndex].click();
+}
+function nextScreenshot() {
+    const thumbs = document.querySelectorAll('.gv-ss-thumb');
+    if (!thumbs.length) return;
+    ssIndex = (ssIndex + 1) % thumbs.length;
+    thumbs[ssIndex].click();
+}
+
+// System requirements tabs
+function switchReq(type, btn) {
+    document.getElementById('reqMin').style.display = type === 'min' ? 'block' : 'none';
+    document.getElementById('reqRec').style.display = type === 'rec' ? 'block' : 'none';
+    document.querySelectorAll('.gv-sysreq .gv-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+</script>
+{% endblock %}

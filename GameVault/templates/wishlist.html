@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Wishlist - GameVault{% endblock %}
+{% block content %}
+<div class="gv-page-content">
+<div class="container mt-4">
+    <h1 class="mb-4" style="font-size:1.75rem;font-weight:800"><i class="fas fa-heart text-danger me-2"></i>My Wishlist</h1>
+    {% if wish_games %}
+    <div class="row g-3">
+        {% for entry in wish_games %}
+        {% set game = entry.game if entry.game is defined else entry['game'] %}
+        {% if game %}
+        <div class="col-sm-6 col-md-4 col-lg-3" id="wish-{{ game.id }}">
+            <div class="gv-game-card">
+                <div class="gv-game-card-img-wrap" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                    <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" class="gv-game-card-img" loading="lazy">
+                    {% if game.discount > 0 %}<div class="gv-discount-badge">-{{ game.discount }}%</div>{% endif %}
+                </div>
+                <div class="gv-game-card-body">
+                    <div class="gv-game-card-genre">{{ game.genre }}</div>
+                    <div class="gv-game-card-title">{{ game.title }}</div>
+                    <div class="gv-game-card-price mb-2">
+                        {% if game.discount > 0 %}
+                        <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                        <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                        {% else %}
+                        <span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="gv-btn-primary-sm flex-fill" onclick="moveWishToCart({{ game.id }})">
+                            <i class="fas fa-cart-plus me-1"></i>Add to Cart
+                        </button>
+                        <button class="gv-btn-danger" onclick="removeWish({{ game.id }}, this)" title="Remove from wishlist">
+                            <i class="fas fa-heart-broken"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="gv-dash-card text-center py-5">
+        <i class="fas fa-heart fa-3x text-muted mb-3"></i>
+        <h4>Your wishlist is empty</h4>
+        <p class="text-muted">Save games you love to your wishlist!</p>
+        <a href="{{ url_for('games.store') }}" class="gv-btn-primary mt-2"><i class="fas fa-store me-2"></i>Browse Games</a>
+    </div>
+    {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function moveWishToCart(gameId) {
+    const res = await fetch('/wishlist/move-to-cart', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({game_id: gameId})
+    });
+    const data = await res.json();
+    showToast(data.message, 'success');
+    if (data.cart_count !== undefined) updateCartBadge(data.cart_count);
+    document.getElementById(`wish-${gameId}`)?.remove();
+}
+
+async function removeWish(gameId, btn) {
+    const res = await fetch('/wishlist/remove', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({game_id: gameId})
+    });
+    const data = await res.json();
+    if (data.success) {
+        showToast('Removed from wishlist.', 'info');
+        document.getElementById(`wish-${gameId}`)?.remove();
+    }
+}
+</script>
+{% endblock %}

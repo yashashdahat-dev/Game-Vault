@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Manage Users - Admin{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+<div class="gv-admin-layout">
+<aside class="gv-admin-sidebar">
+    <div class="gv-admin-brand"><i class="fas fa-shield-halved"></i><span>Admin Panel</span></div>
+    <nav class="gv-admin-nav">
+        <a href="{{ url_for('admin.dashboard') }}" class="gv-admin-nav-item"><i class="fas fa-chart-bar"></i><span>Dashboard</span></a>
+        <a href="{{ url_for('admin.games') }}" class="gv-admin-nav-item"><i class="fas fa-gamepad"></i><span>Games</span></a>
+        <a href="{{ url_for('admin.users') }}" class="gv-admin-nav-item active"><i class="fas fa-users"></i><span>Users</span></a>
+        <a href="{{ url_for('admin.orders') }}" class="gv-admin-nav-item"><i class="fas fa-receipt"></i><span>Orders</span></a>
+        <a href="{{ url_for('main.index') }}" class="gv-admin-nav-item" style="margin-top:auto"><i class="fas fa-external-link-alt"></i><span>View Store</span></a>
+    </nav>
+</aside>
+<main class="gv-admin-main">
+    <div class="gv-admin-header">
+        <div>
+            <h1 class="gv-admin-title"><i class="fas fa-users me-2"></i>User Management</h1>
+            <p class="text-muted small mb-0">{{ users.total }} registered users</p>
+        </div>
+        <form class="gv-store-search" action="" method="get">
+            <i class="fas fa-search"></i>
+            <input type="text" name="q" value="{{ search }}" placeholder="Search users..." class="gv-form-control" style="padding-left:2rem;width:220px">
+        </form>
+    </div>
+
+    <div class="gv-admin-card">
+        <div class="overflow-x-auto">
+        <table class="gv-table">
+            <thead>
+                <tr><th>Avatar</th><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            {% for user in users.items %}
+            <tr id="user-row-{{ user.id }}">
+                <td>
+                    <div class="gv-avatar" style="margin:0">{{ user.username[0].upper() }}</div>
+                </td>
+                <td class="fw-700">{{ user.username }}</td>
+                <td style="font-size:0.85rem;color:var(--text-secondary)">{{ user.email }}</td>
+                <td>
+                    {% if user.role == 'admin' %}
+                    <span class="gv-status-badge gv-status-processing">Admin</span>
+                    {% else %}
+                    <span class="gv-status-badge" style="background:var(--bg-glass);color:var(--text-secondary)">User</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:0.8rem;color:var(--text-muted)">{{ user.created_at.strftime('%b %d, %Y') }}</td>
+                <td>
+                    <span class="gv-status-badge {% if user.is_suspended %}gv-status-cancelled{% else %}gv-status-completed{% endif %}">
+                        {{ 'Suspended' if user.is_suspended else 'Active' }}
+                    </span>
+                </td>
+                <td>
+                    <div class="d-flex gap-2">
+                        {% if user.id != current_user.id %}
+                        <button class="gv-overlay-btn" onclick="suspendUser({{ user.id }}, this)" title="{{ 'Reactivate' if user.is_suspended else 'Suspend' }}">
+                            <i class="fas {{ 'fa-user-check' if user.is_suspended else 'fa-user-slash' }}"></i>
+                        </button>
+                        <button class="gv-overlay-btn" onclick="deleteUser({{ user.id }}, '{{ user.username }}')" title="Delete" style="color:#f44336">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</main>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function suspendUser(userId, btn) {
+    const res = await fetch(`/admin/users/suspend/${userId}`, {method:'POST'});
+    const data = await res.json();
+    showToast(data.message, 'success');
+    // Reload to update
+    setTimeout(() => location.reload(), 1000);
+}
+
+async function deleteUser(userId, username) {
+    if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
+    const res = await fetch(`/admin/users/delete/${userId}`, {method:'POST'});
+    const data = await res.json();
+    if (data.success) {
+        showToast(data.message, 'success');
+        document.getElementById(`user-row-${userId}`)?.remove();
+    } else showToast(data.message, 'error');
+}
+</script>
+{% endblock %}

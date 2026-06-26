@@ -1,0 +1,96 @@
+/* Admin Panel CSS */
+.gv-admin-layout {
+  display: flex; min-height: calc(100vh - var(--nav-height));
+  margin-top: var(--nav-height);
+}
+.gv-admin-sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  position: sticky; top: var(--nav-height);
+  height: calc(100vh - var(--nav-height));
+  display: flex; flex-direction: column;
+  padding: 20px 12px;
+  overflow-y: auto;
+}
+.gv-admin-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 800; font-size: 1rem;
+  color: var(--warning); padding: 0 8px 16px;
+  border-bottom: 1px solid var(--border); margin-bottom: 16px;
+}
+.gv-admin-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.gv-admin-nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  color: var(--text-secondary); font-size: 0.875rem; font-weight: 600;
+  text-decoration: none; transition: all var(--transition);
+}
+.gv-admin-nav-item:hover { background: var(--bg-glass); color: var(--text-primary); }
+.gv-admin-nav-item.active { background: var(--accent); color: white; box-shadow: var(--shadow-accent); }
+.gv-admin-nav-item i { width: 16px; text-align: center; }
+
+.gv-admin-main { flex: 1; padding: 24px; overflow-x: hidden; }
+.gv-admin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.gv-admin-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 4px; }
+
+/* Stats Cards */
+.gv-admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 8px; }
+.gv-stat-card {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+  transition: all var(--transition);
+}
+.gv-stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.gv-stat-card-icon {
+  width: 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; flex-shrink: 0;
+}
+.gv-stat-blue .gv-stat-card-icon { background: rgba(0, 120, 240, 0.15); color: var(--accent-bright); }
+.gv-stat-purple .gv-stat-card-icon { background: rgba(123, 97, 255, 0.15); color: #a78bfa; }
+.gv-stat-green .gv-stat-card-icon { background: rgba(0, 200, 83, 0.15); color: var(--success); }
+.gv-stat-orange .gv-stat-card-icon { background: rgba(255, 167, 38, 0.15); color: var(--warning); }
+.gv-stat-card-num { font-size: 1.5rem; font-weight: 900; color: var(--text-primary); line-height: 1; }
+.gv-stat-card-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+.gv-stat-card-change { font-size: 0.7rem; color: var(--success); margin-top: 4px; }
+
+/* Admin Card */
+.gv-admin-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 20px;
+}
+.gv-admin-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+  font-weight: 700; font-size: 0.95rem;
+}
+
+/* Top items */
+.gv-admin-top-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.gv-admin-top-item:last-child { border-bottom: none; }
+.gv-admin-top-rank { font-size: 1rem; font-weight: 900; color: var(--accent-bright); min-width: 20px; }
+.gv-admin-top-img { width: 56px; height: 36px; border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+
+/* Status Select */
+.gv-status-select {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius-pill); color: var(--text-primary);
+  font-size: 0.7rem; font-weight: 700; padding: 3px 8px;
+  cursor: pointer; outline: none;
+}
+.gv-status-select.gv-status-completed { border-color: #00c853; color: #00c853; }
+.gv-status-select.gv-status-pending { border-color: #ffa726; color: #ffa726; }
+.gv-status-select.gv-status-processing { border-color: #29b6f6; color: #29b6f6; }
+.gv-status-select.gv-status-cancelled { border-color: #f44336; color: #f44336; }
+
+/* Admin Table Tweaks */
+.gv-admin-main .gv-table th { background: var(--bg-surface); }
+.gv-admin-main .gv-table td:first-child { font-weight: 700; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .gv-admin-sidebar { display: none; }
+  .gv-admin-stats { grid-template-columns: repeat(2, 1fr); }
+}

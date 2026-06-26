@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Sign In - GameVault{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-auth-page">
+    <div class="gv-auth-bg"></div>
+    <div class="container d-flex justify-content-center align-items-center" style="min-height:100vh;padding-top:var(--nav-height)">
+        <div class="gv-auth-card">
+            <!-- Logo -->
+            <div class="gv-auth-logo">
+                <div class="brand-icon"><i class="fas fa-gamepad"></i></div>
+                <span>Game<span class="brand-accent">Vault</span></span>
+            </div>
+            <h2 class="gv-auth-title">Welcome Back</h2>
+            <p class="gv-auth-subtitle">Sign in to your GameVault account</p>
+
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="gv-form-group">
+                    <label class="gv-form-label">Email Address</label>
+                    <div class="gv-input-wrap">
+                        <i class="fas fa-envelope gv-input-icon"></i>
+                        <input type="email" class="gv-form-control gv-input-with-icon" id="email" name="email" placeholder="you@email.com" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="gv-form-group">
+                    <div class="d-flex justify-content-between">
+                        <label class="gv-form-label">Password</label>
+                        <a href="{{ url_for('auth.forgot_password') }}" class="gv-forgot-link">Forgot password?</a>
+                    </div>
+                    <div class="gv-input-wrap">
+                        <i class="fas fa-lock gv-input-icon"></i>
+                        <input type="password" class="gv-form-control gv-input-with-icon" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="gv-pw-toggle" onclick="togglePassword('password')"><i class="far fa-eye" id="pwEyeLogin"></i></button>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <label class="gv-remember-check">
+                        <input type="checkbox" name="remember"> Remember me
+                    </label>
+                </div>
+                <button type="submit" class="gv-auth-submit" id="loginBtn">
+                    <span id="loginBtnText"><i class="fas fa-sign-in-alt me-2"></i>Sign In</span>
+                    <span id="loginBtnLoader" style="display:none"><span class="gv-spinner"></span> Signing In...</span>
+                </button>
+
+                <div class="gv-auth-divider"><span>or</span></div>
+
+                <div class="gv-auth-demo-btns">
+                    <button type="button" class="gv-demo-btn" onclick="fillDemo('user')">
+                        <i class="fas fa-user me-2"></i>Demo User
+                    </button>
+                    <button type="button" class="gv-demo-btn gv-demo-admin" onclick="fillDemo('admin')">
+                        <i class="fas fa-shield-halved me-2"></i>Demo Admin
+                    </button>
+                </div>
+            </form>
+
+            <div class="gv-auth-footer-link mt-4">
+                Don't have an account?
+                <a href="{{ url_for('auth.register') }}">Create one for free <i class="fas fa-arrow-right ms-1"></i></a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('loginBtn');
+    const txt = document.getElementById('loginBtnText');
+    const ldr = document.getElementById('loginBtnLoader');
+    btn.disabled = true; txt.style.display = 'none'; ldr.style.display = 'inline-flex';
+
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const remember = document.querySelector('input[name="remember"]').checked;
+
+    try {
+        const res = await fetch('/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password, remember })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast('Welcome back! Redirecting...', 'success');
+            setTimeout(() => window.location.href = data.redirect || '/', 800);
+        } else {
+            showToast(data.message || 'Invalid credentials.', 'error');
+            btn.disabled = false; txt.style.display = 'inline-flex'; ldr.style.display = 'none';
+        }
+    } catch(err) {
+        document.getElementById('loginForm').submit();
+    }
+}
+
+function fillDemo(type) {
+    if (type === 'admin') {
+        document.getElementById('email').value = 'admin@gamevault.com';
+        document.getElementById('password').value = 'Admin@123';
+    } else {
+        document.getElementById('email').value = 'demo@gamevault.com';
+        document.getElementById('password').value = 'Demo@123';
+    }
+}
+
+function togglePassword(id) {
+    const input = document.getElementById(id);
+    const icon = document.getElementById('pwEyeLogin');
+    if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'far fa-eye-slash';
+    } else {
+        input.type = 'password';
+        icon.className = 'far fa-eye';
+    }
+}
+</script>
+{% endblock %}

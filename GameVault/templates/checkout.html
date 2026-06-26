@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Checkout - GameVault{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/cart.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+<div class="container mt-4">
+    <h1 class="mb-4" style="font-size:1.75rem;font-weight:800"><i class="fas fa-lock me-2"></i>Secure Checkout</h1>
+
+    <form id="checkoutForm" onsubmit="placeOrder(event)">
+    <div class="row g-4">
+        <!-- Left: Forms -->
+        <div class="col-lg-8">
+            <!-- Billing Info -->
+            <div class="gv-checkout-section">
+                <div class="gv-checkout-section-title">
+                    <i class="fas fa-user" style="color:var(--accent-bright)"></i> Billing Information
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="gv-form-label">Full Name *</label>
+                        <input type="text" class="gv-form-control" name="billing_name" value="{{ current_user.get_full_name() }}" required placeholder="John Doe">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="gv-form-label">Email *</label>
+                        <input type="email" class="gv-form-control" name="billing_email" value="{{ current_user.email }}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="gv-form-label">Phone</label>
+                        <input type="tel" class="gv-form-control" name="billing_phone" value="{{ current_user.phone }}" placeholder="+91 98765 43210">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="gv-form-label">Country</label>
+                        <select class="gv-form-control" name="billing_country" style="background:var(--bg-surface);cursor:pointer">
+                            <option>India</option><option>USA</option><option>UK</option><option>Canada</option>
+                            <option>Australia</option><option>Germany</option><option>Japan</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="gv-form-label">Address</label>
+                        <input type="text" class="gv-form-control" name="billing_address" placeholder="Street address">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="gv-form-label">City</label>
+                        <input type="text" class="gv-form-control" name="billing_city" placeholder="City">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="gv-form-label">State</label>
+                        <input type="text" class="gv-form-control" name="billing_state" placeholder="State">
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="gv-form-label">ZIP Code</label>
+                        <input type="text" class="gv-form-control" name="billing_zip" placeholder="110001">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div class="gv-checkout-section">
+                <div class="gv-checkout-section-title">
+                    <i class="fas fa-credit-card" style="color:var(--accent-bright)"></i> Payment Method
+                </div>
+
+                <label class="gv-payment-option" onclick="selectPayment(this,'card')">
+                    <input type="radio" name="payment_method" value="card" checked>
+                    <div class="gv-payment-icon"><i class="fas fa-credit-card"></i></div>
+                    <div>
+                        <div class="fw-600">Credit / Debit Card</div>
+                        <small class="text-muted">Visa, Mastercard, RuPay</small>
+                    </div>
+                    <div class="ms-auto d-flex gap-2" style="font-size:1.3rem;color:var(--text-muted)">
+                        <i class="fab fa-cc-visa"></i><i class="fab fa-cc-mastercard"></i>
+                    </div>
+                </label>
+
+                <label class="gv-payment-option" onclick="selectPayment(this,'paypal')">
+                    <input type="radio" name="payment_method" value="paypal">
+                    <div class="gv-payment-icon"><i class="fab fa-paypal" style="color:#003087"></i></div>
+                    <div>
+                        <div class="fw-600">PayPal</div>
+                        <small class="text-muted">Pay with your PayPal account</small>
+                    </div>
+                </label>
+
+                <label class="gv-payment-option" onclick="selectPayment(this,'upi')">
+                    <input type="radio" name="payment_method" value="upi">
+                    <div class="gv-payment-icon"><i class="fas fa-mobile-alt" style="color:#6739b7"></i></div>
+                    <div>
+                        <div class="fw-600">UPI</div>
+                        <small class="text-muted">GPay, PhonePe, Paytm, BHIM</small>
+                    </div>
+                </label>
+
+                <label class="gv-payment-option" onclick="selectPayment(this,'netbanking')">
+                    <input type="radio" name="payment_method" value="netbanking">
+                    <div class="gv-payment-icon"><i class="fas fa-university"></i></div>
+                    <div>
+                        <div class="fw-600">Net Banking</div>
+                        <small class="text-muted">All major Indian banks</small>
+                    </div>
+                </label>
+
+                <!-- Card Fields (shown when card selected) -->
+                <div id="cardFields" class="mt-3">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="gv-form-label">Card Number</label>
+                            <input type="text" class="gv-form-control" placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Expiry Date</label>
+                            <input type="text" class="gv-form-control" placeholder="MM / YY" maxlength="7">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">CVV</label>
+                            <input type="password" class="gv-form-control" placeholder="•••" maxlength="4">
+                        </div>
+                        <div class="col-12">
+                            <label class="gv-form-label">Name on Card</label>
+                            <input type="text" class="gv-form-control" placeholder="John Doe" value="{{ current_user.get_full_name() }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Order Summary -->
+        <div class="col-lg-4">
+            <div class="gv-checkout-section" style="position:sticky;top:80px">
+                <div class="gv-checkout-section-title"><i class="fas fa-receipt" style="color:var(--accent-bright)"></i> Order Summary</div>
+
+                <!-- Items -->
+                {% for entry in cart_games %}
+                <div class="d-flex align-items-center gap-2 mb-2 pb-2" style="border-bottom:1px solid var(--border)">
+                    <img src="{{ url_for('static', filename='images/games/' + entry.game.image) }}" style="width:48px;height:32px;border-radius:4px;object-fit:cover" alt="">
+                    <div class="flex-1" style="flex:1;font-size:0.8rem;min-width:0">
+                        <div class="fw-600 text-truncate">{{ entry.game.title }}</div>
+                        <div class="text-muted" style="font-size:0.7rem">{{ entry.game.genre }}</div>
+                    </div>
+                    <div class="fw-700 text-nowrap" style="font-size:0.875rem">${{ "%.2f"|format(entry.price) }}</div>
+                </div>
+                {% endfor %}
+
+                <!-- Coupon -->
+                <div class="my-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="checkoutCoupon" placeholder="Coupon code"
+                               style="background:var(--bg-surface);border:1px solid var(--border);color:white;font-size:0.8rem">
+                        <button class="gv-btn-primary-sm" type="button" onclick="applyCheckoutCoupon()">Apply</button>
+                    </div>
+                </div>
+
+                <div class="gv-cart-summary-row"><span>Subtotal</span><span id="coSubtotal">${{ "%.2f"|format(subtotal) }}</span></div>
+                <div class="gv-cart-summary-row text-success" id="coDiscountRow" style="display:none">
+                    <span>Discount</span><span id="coDiscount">-$0.00</span>
+                </div>
+                <div class="gv-cart-summary-row"><span>Tax (18%)</span><span id="coTax">${{ "%.2f"|format(tax) }}</span></div>
+                <div class="gv-cart-summary-row gv-cart-total"><span>Total</span><span id="coTotal">${{ "%.2f"|format(total) }}</span></div>
+
+                <button type="submit" class="gv-btn-success w-100 mt-3" style="justify-content:center;font-size:1.05rem;padding:0.8rem" id="placeOrderBtn">
+                    <i class="fas fa-lock me-2"></i>Place Order · <span id="orderTotalLabel">${{ "%.2f"|format(total) }}</span>
+                </button>
+                <div class="gv-cart-secure mt-2"><i class="fas fa-shield-halved"></i> 256-bit SSL Encryption</div>
+            </div>
+        </div>
+    </div>
+    </form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let checkoutDiscount = 0;
+const checkoutSubtotal = {{ subtotal }};
+let hiddenCouponInput;
+
+function selectPayment(label, method) {
+    document.querySelectorAll('.gv-payment-option').forEach(l => l.classList.remove('selected'));
+    label.classList.add('selected');
+    document.getElementById('cardFields').style.display = method === 'card' ? 'block' : 'none';
+}
+document.querySelectorAll('.gv-payment-option').forEach(el => {
+    if (el.querySelector('input[checked]')) el.classList.add('selected');
+});
+
+function formatCard(input) {
+    let val = input.value.replace(/\D/g, '').substring(0, 16);
+    val = val.replace(/(.{4})/g, '$1 ').trim();
+    input.value = val;
+}
+
+async function applyCheckoutCoupon() {
+    const code = document.getElementById('checkoutCoupon').value.trim().toUpperCase();
+    if (!code) return;
+    const pct = await applyCoupon(code, checkoutSubtotal);
+    checkoutDiscount = pct;
+    if (pct > 0) {
+        const disc = checkoutSubtotal * pct / 100;
+        document.getElementById('coDiscountRow').style.display = 'flex';
+        document.getElementById('coDiscount').textContent = `-$${disc.toFixed(2)}`;
+        const newSub = checkoutSubtotal - disc;
+        const tax = newSub * 0.18;
+        document.getElementById('coTax').textContent = `$${tax.toFixed(2)}`;
+        const total = newSub + tax;
+        document.getElementById('coTotal').textContent = `$${total.toFixed(2)}`;
+        document.getElementById('orderTotalLabel').textContent = `$${total.toFixed(2)}`;
+    }
+}
+
+async function placeOrder(e) {
+    e.preventDefault();
+    const form = document.getElementById('checkoutForm');
+    const btn = document.getElementById('placeOrderBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="gv-spinner me-2"></span>Processing Payment...';
+
+    const data = Object.fromEntries(new FormData(form));
+    data.coupon_code = document.getElementById('checkoutCoupon').value.trim().toUpperCase();
+
+    // Simulate payment delay
+    await new Promise(r => setTimeout(r, 1500));
+
+    try {
+        const res = await fetch('/orders/checkout', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        const result = await res.json();
+        if (result.success) {
+            showToast('🎉 Order placed successfully!', 'success');
+            setTimeout(() => window.location.href = result.redirect, 800);
+        } else {
+            showToast(result.message || 'Order failed.', 'error');
+            btn.disabled = false; btn.innerHTML = '<i class="fas fa-lock me-2"></i>Place Order';
+        }
+    } catch(err) { form.submit(); }
+}
+</script>
+{% endblock %}

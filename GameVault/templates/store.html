@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }} - GameVault{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/store.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+<div class="container-fluid px-3 px-md-4 mt-4">
+<div class="row g-4">
+
+<!-- ══ SIDEBAR FILTERS ══ -->
+<div class="col-lg-3 col-xl-2">
+    <div class="gv-filters-sidebar sticky-top" style="top: 80px;">
+        <div class="gv-filter-header">
+            <i class="fas fa-sliders-h me-2"></i>Filters
+            <button class="gv-filter-reset ms-auto" onclick="resetFilters()">Reset</button>
+        </div>
+
+        <!-- Genre -->
+        <div class="gv-filter-group">
+            <div class="gv-filter-label">Genre</div>
+            {% for g in genres %}
+            <label class="gv-filter-item">
+                <input type="radio" name="genre" value="{{ g }}"
+                       {% if selected_genre == g %}checked{% endif %}
+                       onchange="applyFilters()">
+                <span class="gv-filter-check"></span>
+                <span>{{ g }}</span>
+            </label>
+            {% endfor %}
+            <label class="gv-filter-item">
+                <input type="radio" name="genre" value="" {% if not selected_genre %}checked{% endif %} onchange="applyFilters()">
+                <span class="gv-filter-check"></span>
+                <span>All Genres</span>
+            </label>
+        </div>
+
+        <!-- Price Range -->
+        <div class="gv-filter-group">
+            <div class="gv-filter-label">Price</div>
+            <div class="gv-price-range">
+                <input type="range" id="maxPriceRange" min="0" max="200" value="{{ max_price }}"
+                       class="gv-range" oninput="updatePriceLabel(this.value)">
+                <div class="gv-price-labels">
+                    <span>$0</span>
+                    <span id="priceLabel">Up to ${{ max_price|int }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Special Filters -->
+        <div class="gv-filter-group">
+            <div class="gv-filter-label">Offer Type</div>
+            <label class="gv-filter-item">
+                <input type="checkbox" id="filterSale" onchange="applyFilters()">
+                <span class="gv-filter-check"></span>
+                <span><i class="fas fa-tag me-1 text-warning"></i>On Sale</span>
+            </label>
+            <label class="gv-filter-item">
+                <input type="checkbox" id="filterFree" onchange="applyFilters()">
+                <span class="gv-filter-check"></span>
+                <span><i class="fas fa-gift me-1 text-success"></i>Free to Play</span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div class="col-lg-9 col-xl-10">
+
+    <!-- Store Header -->
+    <div class="gv-store-header mb-4">
+        <div>
+            <h1 class="gv-store-title">
+                {% if search_query %}
+                    <i class="fas fa-search me-2"></i>Results for "{{ search_query }}"
+                {% elif selected_genre %}
+                    {{ selected_genre }} Games
+                {% else %}
+                    <i class="fas fa-store me-2"></i>Game Store
+                {% endif %}
+            </h1>
+            <p class="text-muted small mb-0">
+                {{ pagination.total }} games found
+                {% if search_query %} · Showing results for "{{ search_query }}"{% endif %}
+            </p>
+        </div>
+
+        <!-- Sort + Search -->
+        <div class="gv-store-controls">
+            <!-- Search -->
+            <div class="gv-store-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="storeSearch" value="{{ search_query }}"
+                       placeholder="Search games..." onkeydown="if(event.key==='Enter') applyFilters()">
+            </div>
+            <!-- Sort -->
+            <select class="gv-sort-select" id="sortSelect" onchange="applyFilters()">
+                <option value="popular" {% if selected_sort == 'popular' %}selected{% endif %}>Most Popular</option>
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest</option>
+                <option value="price_low" {% if selected_sort == 'price_low' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_high" {% if selected_sort == 'price_high' %}selected{% endif %}>Price: High to Low</option>
+                <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Best Rated</option>
+                <option value="discount" {% if selected_sort == 'discount' %}selected{% endif %}>Biggest Discount</option>
+            </select>
+            <!-- View Toggle -->
+            <div class="gv-view-toggle">
+                <button class="gv-view-btn active" id="gridViewBtn" onclick="setView('grid')"><i class="fas fa-th-large"></i></button>
+                <button class="gv-view-btn" id="listViewBtn" onclick="setView('list')"><i class="fas fa-list"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Games Grid -->
+    <div class="gv-games-grid" id="gamesGrid">
+        {% if games %}
+        {% for game in games %}
+        <div class="gv-game-card animate-in">
+            <div class="gv-game-card-img-wrap" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                <img src="{{ url_for('static', filename='images/games/' + game.image) }}"
+                     alt="{{ game.title }}" class="gv-game-card-img" loading="lazy"
+                     onerror="this.src='https://via.placeholder.com/400x225/111118/0078f0?text={{ game.title|urlencode }}'">
+                {% if game.discount > 0 %}<div class="gv-discount-badge">-{{ game.discount }}%</div>{% endif %}
+                {% if game.is_free %}<div class="gv-free-badge">FREE</div>{% endif %}
+                {% if game.is_new_release %}<div class="gv-new-badge">NEW</div>{% endif %}
+                <div class="gv-game-card-overlay">
+                    <button class="gv-overlay-btn" onclick="event.stopPropagation(); addToCart({{ game.id }}, '{{ game.title }}')" title="Add to Cart">
+                        <i class="fas fa-cart-plus"></i>
+                    </button>
+                    <button class="gv-overlay-btn" onclick="event.stopPropagation(); toggleWishlist({{ game.id }}, '{{ game.title }}')" title="Wishlist">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <a class="gv-overlay-btn" href="{{ url_for('games.detail', slug=game.slug) }}" onclick="event.stopPropagation()" title="Details">
+                        <i class="fas fa-eye"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="gv-game-card-body">
+                <div class="gv-game-card-genre">{{ game.genre }}</div>
+                <a href="{{ url_for('games.detail', slug=game.slug) }}" class="gv-game-card-title">{{ game.title }}</a>
+                <div class="gv-game-card-dev text-muted" style="font-size:0.75rem;margin-bottom:6px;">{{ game.developer }}</div>
+                <div class="gv-game-card-rating">
+                    <div class="gv-stars">
+                        {% for i in range(5) %}
+                        <i class="{% if i < game.rating_avg|int %}fas{% else %}far{% endif %} fa-star"></i>
+                        {% endfor %}
+                    </div>
+                    <span class="gv-rating-text">{{ game.rating_avg }} ({{ "{:,}".format(game.rating_count) }})</span>
+                </div>
+                <div class="d-flex align-items-center justify-content-between mt-2">
+                    <div class="gv-game-card-price">
+                        {% if game.is_free %}<span class="gv-price-free">Free</span>
+                        {% elif game.discount > 0 %}
+                        <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                        <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                        {% else %}<span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>{% endif %}
+                    </div>
+                    <button class="gv-btn-primary-sm" onclick="addToCart({{ game.id }}, '{{ game.title }}')">
+                        <i class="fas fa-cart-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="gv-empty-state col-12">
+            <div class="gv-empty-icon"><i class="fas fa-gamepad"></i></div>
+            <h3>No games found</h3>
+            <p class="text-muted">Try adjusting your filters or search term.</p>
+            <button class="gv-btn-primary" onclick="resetFilters()">Clear Filters</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav class="gv-pagination mt-5">
+        {% if pagination.has_prev %}
+        <a class="gv-page-btn" href="?page={{ pagination.prev_num }}&sort={{ selected_sort }}&genre={{ selected_genre }}&q={{ search_query }}">
+            <i class="fas fa-chevron-left"></i>
+        </a>
+        {% endif %}
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+            <a class="gv-page-btn {% if p == pagination.page %}active{% endif %}"
+               href="?page={{ p }}&sort={{ selected_sort }}&genre={{ selected_genre }}&q={{ search_query }}">{{ p }}</a>
+            {% else %}
+            <span class="gv-page-btn disabled">…</span>
+            {% endif %}
+        {% endfor %}
+        {% if pagination.has_next %}
+        <a class="gv-page-btn" href="?page={{ pagination.next_num }}&sort={{ selected_sort }}&genre={{ selected_genre }}&q={{ search_query }}">
+            <i class="fas fa-chevron-right"></i>
+        </a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</div>
+</div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function applyFilters() {
+    const genre = document.querySelector('input[name="genre"]:checked')?.value || '';
+    const sort = document.getElementById('sortSelect')?.value || 'popular';
+    const q = document.getElementById('storeSearch')?.value || '';
+    const onSale = document.getElementById('filterSale')?.checked ? '&sale=true' : '';
+    const free = document.getElementById('filterFree')?.checked ? '&free=true' : '';
+    const maxPrice = document.getElementById('maxPriceRange')?.value || '200';
+    window.location.href = `/games/?genre=${encodeURIComponent(genre)}&sort=${sort}&q=${encodeURIComponent(q)}&max_price=${maxPrice}${onSale}${free}`;
+}
+function resetFilters() { window.location.href = '/games/'; }
+function updatePriceLabel(val) {
+    document.getElementById('priceLabel').textContent = `Up to $${parseInt(val)}`;
+}
+function setView(mode) {
+    const grid = document.getElementById('gamesGrid');
+    if (mode === 'list') {
+        grid.classList.add('list-view');
+        document.getElementById('listViewBtn').classList.add('active');
+        document.getElementById('gridViewBtn').classList.remove('active');
+    } else {
+        grid.classList.remove('list-view');
+        document.getElementById('gridViewBtn').classList.add('active');
+        document.getElementById('listViewBtn').classList.remove('active');
+    }
+    localStorage.setItem('gv_view', mode);
+}
+// Restore view preference
+const savedView = localStorage.getItem('gv_view');
+if (savedView === 'list') setView('list');
+</script>
+{% endblock %}

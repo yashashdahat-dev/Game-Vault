@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart - GameVault{% endblock %}
+{% block content %}
+<div class="gv-page-content">
+<div class="container mt-4">
+    <h1 class="mb-4" style="font-size:1.75rem;font-weight:800"><i class="fas fa-shopping-cart me-2"></i>Shopping Cart</h1>
+
+    {% if cart_games %}
+    <div class="row g-4">
+        <!-- Cart Items -->
+        <div class="col-lg-8">
+            <div class="gv-dash-card" id="cartTable">
+                {% for entry in cart_games %}
+                <div class="gv-cart-item" id="cart-item-{{ entry.game.id }}" data-cart-price="{{ entry.price }}">
+                    <img src="{{ url_for('static', filename='images/games/' + entry.game.image) }}"
+                         alt="{{ entry.game.title }}" class="gv-cart-img"
+                         onerror="this.src='https://via.placeholder.com/120x75/111118/0078f0?text=GV'">
+                    <div class="gv-cart-info">
+                        <a href="{{ url_for('games.detail', slug=entry.game.slug) }}" class="gv-cart-title">{{ entry.game.title }}</a>
+                        <div class="gv-cart-genre">{{ entry.game.genre }} · {{ entry.game.developer }}</div>
+                        {% if entry.game.discount > 0 %}
+                        <span class="gv-price-discount-pill" style="font-size:0.7rem">-{{ entry.game.discount }}% OFF</span>
+                        {% endif %}
+                    </div>
+                    <div class="gv-cart-price-col">
+                        {% if entry.game.discount > 0 %}
+                        <div class="gv-price-original">${{ "%.2f"|format(entry.game.price) }}</div>
+                        {% endif %}
+                        <div class="gv-price-final" style="font-size:1.1rem">${{ "%.2f"|format(entry.price) }}</div>
+                    </div>
+                    <button class="gv-cart-remove" onclick="removeFromCart({{ entry.game.id }}, document.getElementById('cart-item-{{ entry.game.id }}'))" title="Remove">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="gv-dash-card" style="position:sticky;top:80px">
+                <h5 style="font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+                    <i class="fas fa-receipt me-2"></i>Order Summary
+                </h5>
+
+                <!-- Coupon -->
+                <div class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="couponInput"
+                               placeholder="Coupon code (e.g. SAVE10)"
+                               style="background:var(--bg-surface);border:1px solid var(--border);color:white;font-size:0.875rem">
+                        <button class="gv-btn-primary-sm" onclick="applyCartCoupon()">Apply</button>
+                    </div>
+                    <div id="couponMsg" style="font-size:0.75rem;margin-top:4px;"></div>
+                </div>
+
+                <div class="gv-cart-summary-row">
+                    <span>Subtotal</span>
+                    <span id="cartSubtotal">${{ "%.2f"|format(subtotal) }}</span>
+                </div>
+                <div class="gv-cart-summary-row text-success" id="discountRow" style="display:none">
+                    <span>Discount</span>
+                    <span id="discountAmount">-$0.00</span>
+                </div>
+                <div class="gv-cart-summary-row">
+                    <span>Tax (18% GST)</span>
+                    <span id="cartTax">${{ "%.2f"|format(tax) }}</span>
+                </div>
+                <div class="gv-cart-summary-row gv-cart-total">
+                    <span>Total</span>
+                    <span id="cartTotal">${{ "%.2f"|format(total) }}</span>
+                </div>
+
+                <a href="{{ url_for('orders.checkout') }}" class="gv-btn-success w-100 mt-3" style="justify-content:center;font-size:1rem;padding:0.75rem;text-decoration:none">
+                    <i class="fas fa-lock me-2"></i>Proceed to Checkout
+                </a>
+                <a href="{{ url_for('games.store') }}" class="gv-btn-outline w-100 mt-2" style="justify-content:center">
+                    <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                </a>
+
+                <div class="gv-cart-secure mt-3">
+                    <i class="fas fa-shield-halved"></i> Secure checkout · SSL encrypted
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cartEmpty" style="display:none;text-align:center;padding:80px 20px">
+        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+        <h4>Your cart is empty</h4>
+        <a href="{{ url_for('games.store') }}" class="gv-btn-primary mt-2">Browse Games</a>
+    </div>
+
+    {% else %}
+    <div class="gv-dash-card text-center py-5">
+        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+        <h4 class="mb-2">Your cart is empty</h4>
+        <p class="text-muted mb-4">Discover amazing games and add them to your cart!</p>
+        <a href="{{ url_for('games.store') }}" class="gv-btn-primary"><i class="fas fa-store me-2"></i>Browse Games</a>
+    </div>
+    {% endif %}
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let discountPercent = 0;
+const originalSubtotal = {{ subtotal }};
+
+async function applyCartCoupon() {
+    const code = document.getElementById('couponInput').value.trim().toUpperCase();
+    if (!code) return;
+    const pct = await applyCoupon(code, originalSubtotal);
+    discountPercent = pct;
+    const msg = document.getElementById('couponMsg');
+    if (pct > 0) {
+        const disc = originalSubtotal * pct / 100;
+        document.getElementById('discountRow').style.display = 'flex';
+        document.getElementById('discountAmount').textContent = `-$${disc.toFixed(2)}`;
+        const newSub = originalSubtotal - disc;
+        const tax = newSub * 0.18;
+        document.getElementById('cartTax').textContent = `$${tax.toFixed(2)}`;
+        document.getElementById('cartTotal').textContent = `$${(newSub + tax).toFixed(2)}`;
+        msg.innerHTML = '<i class="fas fa-check-circle text-success me-1"></i>Coupon applied!';
+        msg.style.color = 'var(--success)';
+    } else {
+        msg.innerHTML = '<i class="fas fa-times-circle text-danger me-1"></i>Invalid coupon';
+        msg.style.color = 'var(--danger)';
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}GameVault - The Ultimate Gaming Marketplace{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+
+<!-- ═══════════════════════════════════════════════ HERO CAROUSEL -->
+{% if featured_games %}
+<section class="gv-hero" id="heroSection">
+    <div class="gv-hero-carousel" id="heroCarousel">
+        {% for game in featured_games %}
+        <div class="gv-hero-slide {% if loop.first %}active{% endif %}" data-index="{{ loop.index0 }}">
+            <!-- Background Image -->
+            <div class="gv-hero-bg"
+                 style="background-image: url('{{ url_for('static', filename='images/games/' + game.image) }}')">
+            </div>
+            <div class="gv-hero-overlay"></div>
+
+            <!-- Content -->
+            <div class="container position-relative h-100">
+                <div class="row h-100 align-items-center">
+                    <div class="col-lg-6 gv-hero-content">
+                        <!-- Genre Tag -->
+                        <div class="gv-hero-tag animate-fadeIn">
+                            <i class="fas fa-gamepad me-1"></i>{{ game.genre }}
+                        </div>
+                        <!-- Title -->
+                        <h1 class="gv-hero-title">{{ game.title }}</h1>
+                        <!-- Description -->
+                        <p class="gv-hero-desc">{{ game.short_description or game.description[:160] }}...</p>
+                        <!-- Price -->
+                        <div class="gv-hero-price">
+                            {% if game.discount > 0 %}
+                            <span class="gv-hero-discount-pill">-{{ game.discount }}%</span>
+                            <span class="gv-hero-price-orig">${{ "%.2f"|format(game.price) }}</span>
+                            <span class="gv-hero-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                            {% elif game.is_free %}
+                            <span class="gv-hero-price-free">FREE TO PLAY</span>
+                            {% else %}
+                            <span class="gv-hero-price-final">${{ "%.2f"|format(game.price) }}</span>
+                            {% endif %}
+                        </div>
+                        <!-- Actions -->
+                        <div class="gv-hero-actions">
+                            <a href="{{ url_for('games.detail', slug=game.slug) }}" class="gv-hero-btn-primary">
+                                <i class="fas fa-play me-2"></i>View Game
+                            </a>
+                            <button class="gv-hero-btn-cart" onclick="addToCart({{ game.id }}, '{{ game.title }}')">
+                                <i class="fas fa-cart-plus me-2"></i>Add to Cart
+                            </button>
+                            <button class="gv-hero-btn-wish" onclick="toggleWishlist({{ game.id }}, '{{ game.title }}')">
+                                <i class="far fa-heart"></i>
+                            </button>
+                        </div>
+
+                        <!-- Meta -->
+                        <div class="gv-hero-meta">
+                            <div class="gv-hero-meta-item">
+                                <div class="gv-hero-stars">
+                                    {% for i in range(5) %}
+                                    <i class="{% if i < game.rating_avg|int %}fas{% else %}far{% endif %} fa-star"></i>
+                                    {% endfor %}
+                                </div>
+                                <span>{{ game.rating_avg }}/5 ({{ "{:,}".format(game.rating_count) }} reviews)</span>
+                            </div>
+                            <div class="gv-hero-meta-item">
+                                <i class="fas fa-building me-1"></i>{{ game.developer }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6 d-none d-lg-flex justify-content-end align-items-center">
+                        <div class="gv-hero-card-preview">
+                            <img src="{{ url_for('static', filename='images/games/' + game.image) }}"
+                                 alt="{{ game.title }}" class="gv-hero-preview-img">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Slide Indicators -->
+    <div class="gv-hero-dots">
+        {% for game in featured_games %}
+        <button class="gv-hero-dot {% if loop.first %}active{% endif %}"
+                onclick="goToSlide({{ loop.index0 }})" title="{{ game.title }}">
+        </button>
+        {% endfor %}
+    </div>
+
+    <!-- Prev/Next -->
+    <button class="gv-hero-arrow gv-hero-prev" id="heroPrev">
+        <i class="fas fa-chevron-left"></i>
+    </button>
+    <button class="gv-hero-arrow gv-hero-next" id="heroNext">
+        <i class="fas fa-chevron-right"></i>
+    </button>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════ TRENDING GAMES -->
+{% if trending_games %}
+<section class="container mt-5 animate-in">
+    <div class="gv-section-header">
+        <h2 class="gv-section-title">
+            <span class="title-icon"><i class="fas fa-fire"></i></span>
+            Trending Now
+        </h2>
+        <a href="{{ url_for('games.store') }}?sort=popular" class="gv-section-link">
+            See All <i class="fas fa-arrow-right"></i>
+        </a>
+    </div>
+    <div class="row g-3">
+        {% for game in trending_games %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="gv-game-card animate-in" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                <div class="gv-game-card-img-wrap">
+                    <img src="{{ url_for('static', filename='images/games/' + game.image) }}"
+                         alt="{{ game.title }}" class="gv-game-card-img" loading="lazy">
+                    {% if game.discount > 0 %}
+                    <div class="gv-discount-badge">-{{ game.discount }}%</div>
+                    {% elif game.is_free %}
+                    <div class="gv-free-badge">FREE</div>
+                    {% endif %}
+                    {% if game.is_new_release %}
+                    <div class="gv-new-badge">NEW</div>
+                    {% endif %}
+                    <div class="gv-game-card-overlay">
+                        <button class="gv-overlay-btn" onclick="event.stopPropagation(); addToCart({{ game.id }}, '{{ game.title }}')" title="Add to Cart">
+                            <i class="fas fa-cart-plus"></i>
+                        </button>
+                        <button class="gv-overlay-btn" onclick="event.stopPropagation(); toggleWishlist({{ game.id }}, '{{ game.title }}')" title="Wishlist">
+                            <i class="far fa-heart"></i>
+                        </button>
+                        <a class="gv-overlay-btn" href="{{ url_for('games.detail', slug=game.slug) }}" onclick="event.stopPropagation()" title="View">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="gv-game-card-body">
+                    <div class="gv-game-card-genre">{{ game.genre }}</div>
+                    <div class="gv-game-card-title" title="{{ game.title }}">{{ game.title }}</div>
+                    <div class="gv-game-card-rating">
+                        <div class="gv-stars">
+                            {% for i in range(5) %}
+                            <i class="{% if i < game.rating_avg|int %}fas{% else %}far{% endif %} fa-star"></i>
+                            {% endfor %}
+                        </div>
+                        <span class="gv-rating-text">{{ game.rating_avg }} ({{ "{:,}".format(game.rating_count) }})</span>
+                    </div>
+                    <div class="gv-game-card-price">
+                        {% if game.is_free %}
+                        <span class="gv-price-free">Free to Play</span>
+                        {% elif game.discount > 0 %}
+                        <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                        <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                        <span class="gv-price-discount-pill">-{{ game.discount }}%</span>
+                        {% else %}
+                        <span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════ NEW RELEASES -->
+{% if new_releases %}
+<section class="container mt-5 animate-in">
+    <div class="gv-section-header">
+        <h2 class="gv-section-title">
+            <span class="title-icon" style="background: linear-gradient(135deg, #7b61ff, #a855f7)"><i class="fas fa-rocket"></i></span>
+            New Releases
+        </h2>
+        <a href="{{ url_for('games.store') }}?sort=newest" class="gv-section-link">See All <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="row g-3">
+        {% for game in new_releases %}
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="gv-game-card animate-in" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                <div class="gv-game-card-img-wrap">
+                    <img src="{{ url_for('static', filename='images/games/' + game.image) }}"
+                         alt="{{ game.title }}" class="gv-game-card-img" loading="lazy">
+                    <div class="gv-new-badge">NEW</div>
+                    {% if game.discount > 0 %}<div class="gv-discount-badge">-{{ game.discount }}%</div>{% endif %}
+                    <div class="gv-game-card-overlay">
+                        <button class="gv-overlay-btn" onclick="event.stopPropagation(); addToCart({{ game.id }}, '{{ game.title }}')"><i class="fas fa-cart-plus"></i></button>
+                        <button class="gv-overlay-btn" onclick="event.stopPropagation(); toggleWishlist({{ game.id }}, '{{ game.title }}')"><i class="far fa-heart"></i></button>
+                        <a class="gv-overlay-btn" href="{{ url_for('games.detail', slug=game.slug) }}" onclick="event.stopPropagation()"><i class="fas fa-eye"></i></a>
+                    </div>
+                </div>
+                <div class="gv-game-card-body">
+                    <div class="gv-game-card-genre">{{ game.genre }}</div>
+                    <div class="gv-game-card-title" title="{{ game.title }}">{{ game.title }}</div>
+                    <div class="gv-game-card-price">
+                        {% if game.is_free %}<span class="gv-price-free">Free</span>
+                        {% elif game.discount > 0 %}
+                        <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                        <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                        {% else %}<span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════ TOP SELLERS -->
+{% if top_sellers %}
+<section class="container mt-5 animate-in">
+    <div class="gv-section-header">
+        <h2 class="gv-section-title">
+            <span class="title-icon" style="background: linear-gradient(135deg, #ff6f00, #ffa726)"><i class="fas fa-trophy"></i></span>
+            Top Sellers
+        </h2>
+        <a href="{{ url_for('games.store') }}?sort=popular" class="gv-section-link">See All <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="gv-top-sellers-list">
+        {% for game in top_sellers %}
+        <div class="gv-top-seller-item animate-in" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+            <div class="gv-top-seller-rank">{{ loop.index }}</div>
+            <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" class="gv-top-seller-img" loading="lazy">
+            <div class="gv-top-seller-info">
+                <div class="gv-top-seller-title">{{ game.title }}</div>
+                <div class="gv-top-seller-genre">{{ game.genre }}</div>
+                <div class="gv-top-seller-sales"><i class="fas fa-shopping-bag me-1"></i>{{ "{:,}".format(game.total_sales) }} sold</div>
+            </div>
+            <div class="gv-top-seller-price">
+                {% if game.is_free %}<span class="gv-price-free">Free</span>
+                {% elif game.discount > 0 %}
+                <span class="gv-price-discount-pill">-{{ game.discount }}%</span>
+                <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                {% else %}<span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>{% endif %}
+            </div>
+            <button class="gv-overlay-btn ms-2" onclick="event.stopPropagation(); addToCart({{ game.id }}, '{{ game.title }}')">
+                <i class="fas fa-cart-plus"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════ FREE / ON SALE -->
+{% if free_games %}
+<section class="container mt-5 animate-in">
+    <div class="gv-section-header">
+        <h2 class="gv-section-title">
+            <span class="title-icon" style="background: linear-gradient(135deg, #00b248, #00c853)"><i class="fas fa-gift"></i></span>
+            Best Deals
+        </h2>
+        <a href="{{ url_for('games.store') }}?sale=true" class="gv-section-link">See All Deals <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="row g-3">
+        {% for game in free_games %}
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="gv-deal-card animate-in" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                <div class="gv-deal-img-wrap">
+                    <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" loading="lazy">
+                    {% if game.is_free %}<div class="gv-free-badge">FREE</div>
+                    {% elif game.discount > 0 %}<div class="gv-discount-badge">-{{ game.discount }}%</div>{% endif %}
+                </div>
+                <div class="gv-deal-body">
+                    <div class="gv-deal-title">{{ game.title }}</div>
+                    <div class="gv-deal-price">
+                        {% if game.is_free %}<span class="gv-price-free" style="font-size:1.1rem">FREE</span>
+                        {% elif game.discount > 0 %}
+                        <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                        <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                        {% else %}<span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>{% endif %}
+                    </div>
+                    <button class="gv-btn-success w-100 mt-2" style="justify-content:center" onclick="event.stopPropagation(); addToCart({{ game.id }}, '{{ game.title }}')">
+                        <i class="fas fa-cart-plus"></i>
+                        {% if game.is_free %}Get Free{% else %}Add to Cart{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<!-- ═══════════════════════════════════════════════ CATEGORIES -->
+<section class="container mt-5 animate-in">
+    <div class="gv-section-header">
+        <h2 class="gv-section-title">
+            <span class="title-icon" style="background: linear-gradient(135deg, #e91e63, #f06292)"><i class="fas fa-th-large"></i></span>
+            Browse by Category
+        </h2>
+    </div>
+    <div class="gv-categories">
+        <a href="{{ url_for('games.store') }}?genre=Action" class="gv-category-card" style="--cat-color: #f44336">
+            <i class="fas fa-sword gv-cat-icon"></i>
+            <span>Action</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Action+RPG" class="gv-category-card" style="--cat-color: #9c27b0">
+            <i class="fas fa-dragon gv-cat-icon"></i>
+            <span>RPG</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=FPS" class="gv-category-card" style="--cat-color: #ff5722">
+            <i class="fas fa-crosshairs gv-cat-icon"></i>
+            <span>FPS</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Sports" class="gv-category-card" style="--cat-color: #4caf50">
+            <i class="fas fa-futbol gv-cat-icon"></i>
+            <span>Sports</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Action+Adventure" class="gv-category-card" style="--cat-color: #ff9800">
+            <i class="fas fa-map gv-cat-icon"></i>
+            <span>Adventure</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Indie" class="gv-category-card" style="--cat-color: #00bcd4">
+            <i class="fas fa-star gv-cat-icon"></i>
+            <span>Indie</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Strategy" class="gv-category-card" style="--cat-color: #795548">
+            <i class="fas fa-chess gv-cat-icon"></i>
+            <span>Strategy</span>
+        </a>
+        <a href="{{ url_for('games.store') }}?genre=Racing" class="gv-category-card" style="--cat-color: #607d8b">
+            <i class="fas fa-car-side gv-cat-icon"></i>
+            <span>Racing</span>
+        </a>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ NEWSLETTER CTA -->
+<section class="container mt-5 mb-5 animate-in">
+    <div class="gv-newsletter-cta">
+        <div class="gv-newsletter-cta-bg"></div>
+        <div class="row align-items-center position-relative">
+            <div class="col-lg-7">
+                <h2 class="gv-cta-title">Stay in the Game. <span class="text-accent">Get Deals First.</span></h2>
+                <p class="gv-cta-desc">Subscribe to our newsletter and never miss a sale, new release, or exclusive coupon code.</p>
+            </div>
+            <div class="col-lg-5 mt-3 mt-lg-0">
+                <form class="gv-cta-form" onsubmit="subscribeNewsletter(event)">
+                    <div class="input-group">
+                        <input type="email" class="form-control gv-cta-input" placeholder="Enter your email..." required>
+                        <button class="gv-btn-primary gv-cta-btn" type="submit">
+                            <i class="fas fa-paper-plane me-2"></i>Subscribe
+                        </button>
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        <i class="fas fa-shield-halved me-1" style="color: var(--accent)"></i>
+                        No spam. Unsubscribe anytime.
+                    </small>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

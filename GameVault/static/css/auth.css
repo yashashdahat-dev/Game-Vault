@@ -1,0 +1,102 @@
+/* Auth Pages CSS */
+.gv-auth-page {
+  min-height: 100vh; position: relative;
+  display: flex; align-items: center;
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+.gv-auth-bg {
+  position: fixed; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(0, 120, 240, 0.12) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(123, 97, 255, 0.1) 0%, transparent 50%);
+  z-index: 0;
+}
+.gv-auth-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 40px;
+  width: 100%; max-width: 440px;
+  box-shadow: var(--shadow-lg);
+  position: relative; z-index: 1;
+  animation: fadeIn 0.4s ease;
+}
+.gv-auth-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 1.4rem; font-weight: 700;
+  margin-bottom: 28px;
+}
+.gv-auth-title { font-size: 1.75rem; font-weight: 800; margin-bottom: 6px; }
+.gv-auth-subtitle { color: var(--text-muted); font-size: 0.875rem; margin-bottom: 28px; }
+
+.gv-form-group { margin-bottom: 18px; }
+.gv-input-wrap { position: relative; }
+.gv-input-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.875rem; pointer-events: none; z-index: 1; }
+.gv-input-with-icon { padding-left: 38px !important; }
+.gv-pw-toggle {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-muted); cursor: pointer;
+  font-size: 0.9rem; transition: color var(--transition);
+}
+.gv-pw-toggle:hover { color: var(--accent-bright); }
+
+.gv-remember-check {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.875rem; color: var(--text-secondary); cursor: pointer;
+}
+.gv-remember-check input { accent-color: var(--accent); }
+
+.gv-forgot-link { font-size: 0.8rem; color: var(--accent-bright); font-weight: 600; transition: color var(--transition); }
+.gv-forgot-link:hover { color: white; }
+
+.gv-auth-submit {
+  width: 100%; padding: 0.75rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: white; border: none; border-radius: var(--radius-sm);
+  font-size: 1rem; font-weight: 700; cursor: pointer;
+  transition: all var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.gv-auth-submit:hover:not(:disabled) { filter: brightness(1.15); transform: translateY(-1px); box-shadow: var(--shadow-accent-strong); }
+.gv-auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.gv-auth-divider {
+  text-align: center; margin: 20px 0;
+  position: relative; color: var(--text-muted); font-size: 0.8rem;
+}
+.gv-auth-divider::before {
+  content: ''; position: absolute; top: 50%; left: 0; right: 0;
+  height: 1px; background: var(--border);
+}
+.gv-auth-divider span { background: var(--bg-card); padding: 0 12px; position: relative; }
+
+.gv-auth-demo-btns { display: flex; gap: 10px; }
+.gv-demo-btn {
+  flex: 1; padding: 0.55rem;
+  background: var(--bg-surface); color: var(--text-secondary);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 0.825rem; font-weight: 600; cursor: pointer;
+  transition: all var(--transition);
+  display: flex; align-items: center; justify-content: center;
+}
+.gv-demo-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.gv-demo-admin { border-color: rgba(255, 193, 7, 0.3); color: var(--warning); }
+.gv-demo-admin:hover { border-color: var(--warning); background: rgba(255, 193, 7, 0.1); }
+
+.gv-auth-footer-link { font-size: 0.875rem; color: var(--text-muted); text-align: center; }
+.gv-auth-footer-link a { color: var(--accent-bright); font-weight: 600; transition: color var(--transition); }
+.gv-auth-footer-link a:hover { color: white; }
+
+.gv-auth-errors {
+  background: rgba(244, 67, 54, 0.12); border: 1px solid rgba(244, 67, 54, 0.4);
+  border-radius: var(--radius-sm); padding: 12px 16px;
+  font-size: 0.825rem; color: #ff8a80; margin-bottom: 16px;
+}
+.gv-auth-errors p { margin: 0; }
+
+/* Password Strength */
+.gv-pw-strength { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.gv-pw-bar { height: 100%; border-radius: 2px; transition: width 0.3s ease, background 0.3s ease; width: 0%; }
+.gv-pw-text { font-size: 0.75rem; }

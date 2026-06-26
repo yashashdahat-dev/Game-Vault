@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Contact Us - GameVault{% endblock %}
+{% block content %}
+<div class="gv-page-content">
+<div class="container mt-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="mb-4">
+                <div class="gv-detail-genre">SUPPORT</div>
+                <h1 style="font-size:2.5rem;font-weight:900">Get In Touch</h1>
+                <p class="text-muted mt-2">Have questions? We'd love to hear from you. Our team is available 24/7 to help with any issues.</p>
+            </div>
+            <div class="gv-contact-info-cards">
+                <div class="gv-contact-info-card">
+                    <div class="gv-contact-icon"><i class="fas fa-envelope"></i></div>
+                    <div>
+                        <div class="fw-600">Email Support</div>
+                        <div class="text-muted small">support@gamevault.com</div>
+                    </div>
+                </div>
+                <div class="gv-contact-info-card">
+                    <div class="gv-contact-icon"><i class="fas fa-phone"></i></div>
+                    <div>
+                        <div class="fw-600">Phone Support</div>
+                        <div class="text-muted small">+1 (800) GAME-VLT</div>
+                    </div>
+                </div>
+                <div class="gv-contact-info-card">
+                    <div class="gv-contact-icon"><i class="fab fa-discord"></i></div>
+                    <div>
+                        <div class="fw-600">Discord Community</div>
+                        <div class="text-muted small">discord.gg/gamevault</div>
+                    </div>
+                </div>
+                <div class="gv-contact-info-card">
+                    <div class="gv-contact-icon"><i class="fas fa-clock"></i></div>
+                    <div>
+                        <div class="fw-600">Support Hours</div>
+                        <div class="text-muted small">24/7 · 365 days a year</div>
+                    </div>
+                </div>
+            </div>
+            <div class="gv-social-links mt-4">
+                <a href="#" class="gv-social-btn" title="Twitter"><i class="fab fa-twitter"></i></a>
+                <a href="#" class="gv-social-btn" title="Discord"><i class="fab fa-discord"></i></a>
+                <a href="#" class="gv-social-btn" title="YouTube"><i class="fab fa-youtube"></i></a>
+                <a href="#" class="gv-social-btn" title="Instagram"><i class="fab fa-instagram"></i></a>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="gv-dash-card">
+                <h4 class="gv-dash-card-title"><i class="fas fa-paper-plane me-2"></i>Send Us a Message</h4>
+                <form id="contactForm" onsubmit="sendContact(event)">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Your Name</label>
+                            <input type="text" class="gv-form-control" placeholder="John Doe" required value="{{ current_user.get_full_name() if current_user.is_authenticated else '' }}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Email Address</label>
+                            <input type="email" class="gv-form-control" placeholder="you@email.com" required value="{{ current_user.email if current_user.is_authenticated else '' }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="gv-form-label">Subject</label>
+                            <select class="gv-form-control" style="background:var(--bg-surface);cursor:pointer">
+                                <option>Order Issue</option>
+                                <option>Technical Support</option>
+                                <option>Billing Question</option>
+                                <option>Game Recommendation</option>
+                                <option>Partnership Inquiry</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="gv-form-label">Message</label>
+                            <textarea class="gv-form-control" rows="5" placeholder="Describe your issue or question..." required></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="gv-btn-primary" id="contactBtn">
+                                <i class="fas fa-paper-plane me-2"></i>Send Message
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Map Placeholder -->
+            <div class="gv-map-placeholder mt-4">
+                <iframe
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3504.2536737547!2d77.20902797549757!3d28.567495975692977!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390ce3b98aa27cdb%3A0xa8c640b30bad8f9!2sNew%20Delhi%2C%20Delhi!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+                    width="100%" height="250" style="border:0;border-radius:12px;filter:invert(90%) hue-rotate(180deg)"
+                    allowfullscreen loading="lazy"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function sendContact(e) {
+    e.preventDefault();
+    const btn = document.getElementById('contactBtn');
+    btn.disabled = true; btn.innerHTML = '<span class="gv-spinner me-2"></span>Sending...';
+    await new Promise(r => setTimeout(r, 1200));
+    showToast('✅ Message sent! We\'ll reply within 24 hours.', 'success', 'Message Received');
+    e.target.reset();
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Send Message';
+}
+</script>
+
+<style>
+.gv-contact-info-cards { display: flex; flex-direction: column; gap: 12px; }
+.gv-contact-info-card {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 18px;
+  transition: all var(--transition);
+}
+.gv-contact-info-card:hover { border-color: var(--accent); transform: translateX(4px); }
+.gv-contact-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 1rem; flex-shrink: 0;
+}
+</style>
+{% endblock %}

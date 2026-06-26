@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ site_name }} - Premium Gaming Marketplace{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}GameVault - Discover, buy and play the best PC games. Epic deals on AAA titles, indie games, and more.{% endblock %}">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap 5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_css %}{% endblock %}
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark gv-navbar" id="mainNav">
+    <div class="container-fluid px-4">
+        <!-- Brand -->
+        <a class="navbar-brand gv-brand" href="{{ url_for('main.index') }}">
+            <span class="brand-icon"><i class="fas fa-gamepad"></i></span>
+            <span class="brand-text">Game<span class="brand-accent">Vault</span></span>
+        </a>
+
+        <!-- Mobile Toggle -->
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navContent">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navContent">
+            <!-- Nav Links -->
+            <ul class="navbar-nav me-auto ms-4 gap-1">
+                <li class="nav-item">
+                    <a class="nav-link gv-nav-link" href="{{ url_for('main.index') }}">
+                        <i class="fas fa-home me-1"></i>Home
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link gv-nav-link" href="{{ url_for('games.store') }}">
+                        <i class="fas fa-store me-1"></i>Store
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link gv-nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                        <i class="fas fa-th-large me-1"></i>Browse
+                    </a>
+                    <ul class="dropdown-menu gv-dropdown">
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?genre=Action"><i class="fas fa-sword me-2"></i>Action</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?genre=Action+RPG"><i class="fas fa-dragon me-2"></i>RPG</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?genre=FPS"><i class="fas fa-crosshairs me-2"></i>FPS</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?genre=Sports"><i class="fas fa-futbol me-2"></i>Sports</a></li>
+                        <li><hr class="dropdown-divider border-secondary"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?sale=true"><i class="fas fa-tag me-2 text-warning"></i>On Sale</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('games.store') }}?free=true"><i class="fas fa-gift me-2 text-success"></i>Free Games</a></li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link gv-nav-link" href="{{ url_for('main.contact') }}">
+                        <i class="fas fa-envelope me-1"></i>Contact
+                    </a>
+                </li>
+                {% if current_user.is_authenticated and current_user.is_admin() %}
+                <li class="nav-item">
+                    <a class="nav-link gv-nav-link text-warning" href="{{ url_for('admin.dashboard') }}">
+                        <i class="fas fa-shield-halved me-1"></i>Admin
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <!-- Search Bar -->
+            <div class="gv-search-wrap me-3">
+                <div class="gv-search-box" id="searchBox">
+                    <i class="fas fa-search gv-search-icon"></i>
+                    <input type="text" class="gv-search-input" id="navSearch" placeholder="Search games..." autocomplete="off">
+                    <div class="gv-search-results" id="searchResults"></div>
+                </div>
+            </div>
+
+            <!-- Right Nav -->
+            <div class="d-flex align-items-center gap-2">
+                {% if current_user.is_authenticated %}
+                <!-- Wishlist -->
+                <a href="{{ url_for('wishlist.view_wishlist') }}" class="gv-icon-btn" title="Wishlist">
+                    <i class="fas fa-heart"></i>
+                    {% if wishlist_count > 0 %}
+                    <span class="gv-badge">{{ wishlist_count }}</span>
+                    {% endif %}
+                </a>
+                <!-- Cart -->
+                <a href="{{ url_for('cart.view_cart') }}" class="gv-icon-btn" title="Cart" id="cartBtn">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="gv-badge" id="cartBadge" {% if cart_count == 0 %}style="display:none"{% endif %}>{{ cart_count }}</span>
+                </a>
+                <!-- User Dropdown -->
+                <div class="dropdown">
+                    <button class="gv-user-btn dropdown-toggle" data-bs-toggle="dropdown">
+                        <div class="gv-avatar">{{ current_user.username[0].upper() }}</div>
+                        <span class="d-none d-md-inline">{{ current_user.username }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end gv-dropdown">
+                        <li class="px-3 py-2">
+                            <small class="text-muted">Signed in as</small>
+                            <div class="text-white fw-600">{{ current_user.email }}</div>
+                        </li>
+                        <li><hr class="dropdown-divider border-secondary"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('auth.dashboard') }}"><i class="fas fa-user me-2"></i>My Dashboard</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('orders.history') }}"><i class="fas fa-receipt me-2"></i>Order History</a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('wishlist.view_wishlist') }}"><i class="fas fa-heart me-2"></i>Wishlist</a></li>
+                        <li><hr class="dropdown-divider border-secondary"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fas fa-right-from-bracket me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="gv-btn-outline">Sign In</a>
+                <a href="{{ url_for('auth.register') }}" class="gv-btn-primary">Join Free</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="gv-flash-container" id="flashContainer">
+    {% for category, message in messages %}
+    <div class="gv-flash gv-flash-{{ category }} animate__fadeInRight" role="alert">
+        <i class="fas {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-xmark{% elif category == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %} me-2"></i>
+        {{ message }}
+        <button class="gv-flash-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Toast Container -->
+<div class="gv-toast-container" id="toastContainer"></div>
+
+<!-- Main Content -->
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════ FOOTER -->
+<footer class="gv-footer">
+    <div class="container">
+        <div class="row g-4 py-5">
+            <div class="col-lg-4">
+                <div class="gv-brand mb-3">
+                    <i class="fas fa-gamepad me-2"></i>
+                    <span>Game<span class="brand-accent">Vault</span></span>
+                </div>
+                <p class="text-muted small">The ultimate gaming marketplace. Discover, buy, and play the best PC games at unbeatable prices.</p>
+                <div class="gv-social-links mt-3">
+                    <a href="#" class="gv-social-btn" title="Twitter/X"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="gv-social-btn" title="Discord"><i class="fab fa-discord"></i></a>
+                    <a href="#" class="gv-social-btn" title="YouTube"><i class="fab fa-youtube"></i></a>
+                    <a href="#" class="gv-social-btn" title="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="gv-social-btn" title="Reddit"><i class="fab fa-reddit"></i></a>
+                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h6 class="text-white mb-3 fw-600">Store</h6>
+                <ul class="list-unstyled gv-footer-links">
+                    <li><a href="{{ url_for('games.store') }}">All Games</a></li>
+                    <li><a href="{{ url_for('games.store') }}?sale=true">On Sale</a></li>
+                    <li><a href="{{ url_for('games.store') }}?sort=newest">New Releases</a></li>
+                    <li><a href="{{ url_for('games.store') }}?sort=popular">Top Sellers</a></li>
+                    <li><a href="{{ url_for('games.store') }}?free=true">Free Games</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h6 class="text-white mb-3 fw-600">Account</h6>
+                <ul class="list-unstyled gv-footer-links">
+                    {% if current_user.is_authenticated %}
+                    <li><a href="{{ url_for('auth.dashboard') }}">Dashboard</a></li>
+                    <li><a href="{{ url_for('orders.history') }}">My Orders</a></li>
+                    <li><a href="{{ url_for('wishlist.view_wishlist') }}">Wishlist</a></li>
+                    <li><a href="{{ url_for('cart.view_cart') }}">Cart</a></li>
+                    {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Sign In</a></li>
+                    <li><a href="{{ url_for('auth.register') }}">Create Account</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <div class="col-lg-4">
+                <h6 class="text-white mb-3 fw-600">Newsletter</h6>
+                <p class="text-muted small">Get the latest deals and new releases delivered to your inbox.</p>
+                <form class="gv-newsletter-form" onsubmit="subscribeNewsletter(event)">
+                    <div class="input-group gv-newsletter-input">
+                        <input type="email" class="form-control" placeholder="your@email.com" required>
+                        <button class="btn gv-btn-primary-sm" type="submit">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+                <p class="text-muted mt-3" style="font-size:0.75rem;">
+                    <i class="fas fa-shield-halved me-1 text-accent"></i>
+                    We never share your email. Unsubscribe anytime.
+                </p>
+            </div>
+        </div>
+
+        <div class="gv-footer-bottom">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="text-muted small mb-0">
+                        &copy; {{ current_year }} GameVault. All rights reserved.
+                        <span class="mx-2">·</span>
+                        Built with <i class="fas fa-heart text-danger"></i> for gamers
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="gv-payment-icons">
+                        <i class="fab fa-cc-visa" title="Visa"></i>
+                        <i class="fab fa-cc-mastercard" title="Mastercard"></i>
+                        <i class="fab fa-cc-paypal" title="PayPal"></i>
+                        <i class="fab fa-cc-amex" title="AmEx"></i>
+                        <i class="fas fa-university" title="Net Banking"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Main JS -->
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+
+<script>
+// Auto-dismiss flash messages
+setTimeout(() => {
+    document.querySelectorAll('.gv-flash').forEach(el => {
+        el.style.animation = 'fadeOut 0.5s forwards';
+        setTimeout(() => el.remove(), 500);
+    });
+}, 5000);
+
+// Newsletter
+function subscribeNewsletter(e) {
+    e.preventDefault();
+    showToast('🎮 Thanks for subscribing! Get ready for epic deals!', 'success');
+    e.target.reset();
+}
+</script>
+</body>
+</html>

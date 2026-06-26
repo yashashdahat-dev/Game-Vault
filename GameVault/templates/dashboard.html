@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard - GameVault{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">{% endblock %}
+
+{% block content %}
+<div class="gv-page-content">
+<div class="container mt-4">
+
+<!-- Header -->
+<div class="gv-dashboard-header mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <div class="gv-dash-avatar">{{ current_user.username[0].upper() }}</div>
+        <div>
+            <h1 class="gv-dash-name">{{ current_user.get_full_name() }}</h1>
+            <p class="text-muted mb-0">{{ current_user.email }} · Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Nav Tabs -->
+<ul class="nav gv-dash-nav mb-4" id="dashTab">
+    <li class="nav-item"><a class="gv-dash-tab active" href="#profile" onclick="showTab('profile')"><i class="fas fa-user me-2"></i>Profile</a></li>
+    <li class="nav-item"><a class="gv-dash-tab" href="#orders" onclick="showTab('orders')"><i class="fas fa-receipt me-2"></i>Orders <span class="gv-badge-sm">{{ orders|length }}</span></a></li>
+    <li class="nav-item"><a class="gv-dash-tab" href="#wishlist" onclick="showTab('wishlist')"><i class="fas fa-heart me-2"></i>Wishlist <span class="gv-badge-sm">{{ wishlist|length }}</span></a></li>
+    <li class="nav-item"><a class="gv-dash-tab" href="#settings" onclick="showTab('settings')"><i class="fas fa-gear me-2"></i>Settings</a></li>
+</ul>
+
+<!-- ── PROFILE TAB ─────────────────────────────────── -->
+<div id="tab-profile" class="gv-dash-content">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="gv-dash-card">
+                <h4 class="gv-dash-card-title"><i class="fas fa-user-pen me-2"></i>Profile Information</h4>
+                <form onsubmit="updateProfile(event)">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">First Name</label>
+                            <input type="text" class="gv-form-control" id="firstName" value="{{ current_user.first_name }}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Last Name</label>
+                            <input type="text" class="gv-form-control" id="lastName" value="{{ current_user.last_name }}">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Username</label>
+                            <input type="text" class="gv-form-control" value="{{ current_user.username }}" disabled>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="gv-form-label">Email</label>
+                            <input type="email" class="gv-form-control" value="{{ current_user.email }}" disabled>
+                        </div>
+                        <div class="col-12">
+                            <label class="gv-form-label">Phone</label>
+                            <input type="tel" class="gv-form-control" id="phone" value="{{ current_user.phone }}" placeholder="+91 98765 43210">
+                        </div>
+                    </div>
+                    <button type="submit" class="gv-btn-primary mt-3"><i class="fas fa-save me-2"></i>Save Changes</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="gv-dash-card gv-stats-card">
+                <h4 class="gv-dash-card-title"><i class="fas fa-chart-bar me-2"></i>My Stats</h4>
+                <div class="gv-stat-item">
+                    <span class="gv-stat-num">{{ orders|length }}</span>
+                    <span class="gv-stat-label">Total Orders</span>
+                </div>
+                <div class="gv-stat-item">
+                    <span class="gv-stat-num">{{ wishlist|length }}</span>
+                    <span class="gv-stat-label">Wishlist Items</span>
+                </div>
+                <div class="gv-stat-item">
+                    <span class="gv-stat-num">${{ "%.2f"|format(orders|sum(attribute='final_amount') if orders else 0) }}</span>
+                    <span class="gv-stat-label">Total Spent</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── ORDERS TAB ─────────────────────────────────── -->
+<div id="tab-orders" class="gv-dash-content" style="display:none">
+    <div class="gv-dash-card">
+        <h4 class="gv-dash-card-title"><i class="fas fa-receipt me-2"></i>Order History</h4>
+        {% if orders %}
+        <div class="gv-orders-table-wrap">
+        <table class="gv-table">
+            <thead>
+                <tr><th>#Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th>Payment</th></tr>
+            </thead>
+            <tbody>
+            {% for order in orders %}
+            <tr>
+                <td><span class="text-accent fw-700">#{{ order.id }}</span></td>
+                <td>{{ order.created_at.strftime('%b %d, %Y') }}</td>
+                <td>{{ order.items|length }} game(s)</td>
+                <td class="fw-700">${{ "%.2f"|format(order.final_amount) }}</td>
+                <td>
+                    <span class="gv-status-badge gv-status-{{ order.status }}">
+                        {{ order.status.title() }}
+                    </span>
+                </td>
+                <td><span class="text-muted" style="font-size:0.8rem">{{ order.payment_method.upper() }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="gv-empty-state py-5">
+            <div class="gv-empty-icon"><i class="fas fa-shopping-bag"></i></div>
+            <h5>No orders yet</h5>
+            <p class="text-muted">Start shopping to see your orders here!</p>
+            <a href="{{ url_for('games.store') }}" class="gv-btn-primary">Browse Games</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── WISHLIST TAB ─────────────────────────────────── -->
+<div id="tab-wishlist" class="gv-dash-content" style="display:none">
+    <div class="gv-dash-card">
+        <h4 class="gv-dash-card-title"><i class="fas fa-heart me-2"></i>My Wishlist</h4>
+        {% if wishlist %}
+        <div class="row g-3">
+            {% for item in wishlist %}
+            {% set game = item.game %}
+            {% if game %}
+            <div class="col-sm-6 col-md-4 col-lg-3">
+                <div class="gv-game-card">
+                    <div class="gv-game-card-img-wrap" onclick="window.location='{{ url_for('games.detail', slug=game.slug) }}'">
+                        <img src="{{ url_for('static', filename='images/games/' + game.image) }}" alt="{{ game.title }}" class="gv-game-card-img" loading="lazy">
+                        {% if game.discount > 0 %}<div class="gv-discount-badge">-{{ game.discount }}%</div>{% endif %}
+                    </div>
+                    <div class="gv-game-card-body">
+                        <div class="gv-game-card-title">{{ game.title }}</div>
+                        <div class="gv-game-card-price mb-2">
+                            {% if game.discount > 0 %}
+                            <span class="gv-price-original">${{ "%.2f"|format(game.price) }}</span>
+                            <span class="gv-price-final">${{ "%.2f"|format(game.get_discounted_price()) }}</span>
+                            {% else %}
+                            <span class="gv-price-final">${{ "%.2f"|format(game.price) }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button class="gv-btn-primary-sm flex-fill" onclick="moveToCart({{ game.id }}, {{ item.id }})">
+                                <i class="fas fa-cart-plus me-1"></i>Cart
+                            </button>
+                            <button class="gv-btn-danger" onclick="removeWishlistItem({{ game.id }}, this)">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="gv-empty-state py-5">
+            <div class="gv-empty-icon"><i class="fas fa-heart"></i></div>
+            <h5>Your wishlist is empty</h5>
+            <p class="text-muted">Save games you want to buy later!</p>
+            <a href="{{ url_for('games.store') }}" class="gv-btn-primary">Discover Games</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── SETTINGS TAB ─────────────────────────────────── -->
+<div id="tab-settings" class="gv-dash-content" style="display:none">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="gv-dash-card mb-4">
+                <h4 class="gv-dash-card-title"><i class="fas fa-lock me-2"></i>Change Password</h4>
+                <form onsubmit="changePassword(event)">
+                    <div class="gv-form-group">
+                        <label class="gv-form-label">Current Password</label>
+                        <input type="password" class="gv-form-control" id="oldPassword" required>
+                    </div>
+                    <div class="gv-form-group">
+                        <label class="gv-form-label">New Password</label>
+                        <input type="password" class="gv-form-control" id="newPassword" required minlength="6">
+                    </div>
+                    <div class="gv-form-group">
+                        <label class="gv-form-label">Confirm New Password</label>
+                        <input type="password" class="gv-form-control" id="confirmNewPassword" required>
+                    </div>
+                    <button type="submit" class="gv-btn-primary"><i class="fas fa-key me-2"></i>Change Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tab) {
+    document.querySelectorAll('.gv-dash-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.gv-dash-tab').forEach(el => el.classList.remove('active'));
+    document.getElementById(`tab-${tab}`).style.display = 'block';
+    event.target.classList.add('active');
+    event.preventDefault();
+}
+
+async function updateProfile(e) {
+    e.preventDefault();
+    const res = await fetch('/auth/profile', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            first_name: document.getElementById('firstName').value,
+            last_name: document.getElementById('lastName').value,
+            phone: document.getElementById('phone').value
+        })
+    });
+    const data = await res.json();
+    showToast(data.message, data.success ? 'success' : 'error');
+}
+
+async function changePassword(e) {
+    e.preventDefault();
+    const newPw = document.getElementById('newPassword').value;
+    const confirm = document.getElementById('confirmNewPassword').value;
+    if (newPw !== confirm) { showToast('Passwords do not match!', 'error'); return; }
+    const res = await fetch('/auth/change-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ old_password: document.getElementById('oldPassword').value, new_password: newPw })
+    });
+    const data = await res.json();
+    showToast(data.message, data.success ? 'success' : 'error');
+}
+
+async function moveToCart(gameId, itemId) {
+    const res = await fetch('/wishlist/move-to-cart', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_id: gameId })
+    });
+    const data = await res.json();
+    showToast(data.message, 'success');
+    updateCartBadge(data.cart_count);
+}
+
+async function removeWishlistItem(gameId, btn) {
+    const card = btn.closest('.col-sm-6, .col-md-4, .col-lg-3');
+    const res = await fetch('/wishlist/remove', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_id: gameId })
+    });
+    const data = await res.json();
+    if (data.success && card) { card.remove(); showToast('Removed from wishlist.', 'info'); }
+}
+</script>
+{% endblock %}
